@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Implant Planning Validator</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --surface-muted: #f1efe8;
+    --border: rgba(0,0,0,0.10);
+    --border-strong: rgba(0,0,0,0.18);
+    --text-primary: #1a1a18;
+    --text-secondary: #5f5e5a;
+    --text-muted: #888780;
+    --radius: 8px;
+    --accent: #185FA5;
+    --accent-hover: #0c447c;
+    --accent-bg: #e6f1fb;
+    --accent-text: #0c447c;
+    --success-bg: #eaf3de;
+    --success-border: #639922;
+    --success-text: #27500a;
+    --warning-bg: #faeeda;
+    --warning-border: #ba7517;
+    --warning-text: #633806;
+    --danger-bg: #fcebeb;
+    --danger-border: #e24b4a;
+    --danger-text: #791f1f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a18;
+      --surface: #2c2c2a;
+      --surface-muted: #222220;
+      --border: rgba(255,255,255,0.10);
+      --border-strong: rgba(255,255,255,0.18);
+      --text-primary: #f1efe8;
+      --text-secondary: #b4b2a9;
+      --text-muted: #5f5e5a;
+      --accent: #378add;
+      --accent-hover: #85b7eb;
+      --accent-bg: #042c53;
+      --accent-text: #85b7eb;
+      --success-bg: #173404;
+      --success-border: #639922;
+      --success-text: #c0dd97;
+      --warning-bg: #412402;
+      --warning-border: #ba7517;
+      --warning-text: #fac775;
+      --danger-bg: #501313;
+      --danger-border: #e24b4a;
+      --danger-text: #f09595;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .page-header {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .page-header .logo {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 18px;
+  }
+  .page-header h1 { font-size: 17px; font-weight: 500; }
+  .page-header p { font-size: 12px; color: var(--text-secondary); }
+  .container { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .intro {
+    background: var(--accent-bg);
+    border: 0.5px solid var(--accent);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    font-size: 13px;
+    color: var(--accent-text);
+    line-height: 1.6;
+  }
+  .tab-bar {
+    display: flex; gap: 4px;
+    background: var(--surface-muted);
+    border-radius: var(--radius);
+    padding: 3px;
+    margin-bottom: 1rem;
+  }
+  .tab {
+    flex: 1; padding: 8px 4px;
+    text-align: center; font-size: 12px; font-weight: 500;
+    color: var(--text-secondary);
+    border-radius: 5px; cursor: pointer;
+    border: none; background: transparent;
+    transition: background .15s, color .15s;
+  }
+  .tab i { display: block; font-size: 16px; margin-bottom: 2px; }
+  .tab.active {
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 0.5px solid var(--border);
+  }
+  .section {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-size: 11px; font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .05em;
+    margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .section-title i { font-size: 15px; }
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+  .field input, .field select {
+    font-size: 13px; padding: 7px 10px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border-strong);
+    background: var(--surface-muted);
+    color: var(--text-primary);
+    width: 100%;
+    transition: border-color .15s;
+    outline: none;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-bg);
+  }
+  .field .hint { font-size: 11px; color: var(--text-muted); line-height: 1.4; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .btn-evaluate {
+    width: 100%; padding: 12px;
+    border-radius: var(--radius);
+    background: var(--accent); color: #fff;
+    border: none; font-size: 14px; font-weight: 500;
+    cursor: pointer; margin-top: 1rem;
+    transition: background .15s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-evaluate:hover { background: var(--accent-hover); }
+  .btn-reset {
+    width: 100%; padding: 9px;
+    border-radius: var(--radius);
+    background: transparent; color: var(--text-secondary);
+    border: 0.5px solid var(--border-strong);
+    font-size: 13px; cursor: pointer; margin-top: 8px;
+    transition: background .15s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-reset:hover { background: var(--surface-muted); }
+  .results { margin-top: 1.5rem; }
+  .score-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .score-header {
+    display: flex; align-items: flex-start;
+    justify-content: space-between; margin-bottom: 14px;
+  }
+  .score-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+  .score-value { font-size: 36px; font-weight: 500; }
+  .score-verdict { font-size: 13px; color: var(--text-secondary); margin-top: 6px; }
+  .score-track {
+    height: 6px; background: var(--surface-muted);
+    border-radius: 3px; overflow: hidden; margin-bottom: 16px;
+  }
+  .score-fill { height: 100%; border-radius: 3px; transition: width .5s ease; }
+  .subscore-grid {
+    display: grid; grid-template-columns: repeat(4,1fr); gap: 8px;
+  }
+  @media (max-width: 600px) {
+    .subscore-grid { grid-template-columns: repeat(2,1fr); }
+  }
+  .subscore {
+    background: var(--surface-muted);
+    border-radius: var(--radius); padding: 10px 12px;
+  }
+  .subscore-label { font-size: 10px; color: var(--text-muted); margin-bottom: 4px; }
+  .subscore-val { font-size: 16px; font-weight: 500; }
+  .findings-container { display: flex; flex-direction: column; gap: 6px; }
+  .findings-section-label {
+    font-size: 10px; font-weight: 500;
+    color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: .05em; margin: 10px 0 4px;
+  }
+  .finding {
+    padding: 10px 12px; border-radius: var(--radius);
+    border-left: 3px solid;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .finding.ok { background: var(--success-bg); border-color: var(--success-border); }
+  .finding.warn { background: var(--warning-bg); border-color: var(--warning-border); }
+  .finding.fail { background: var(--danger-bg); border-color: var(--danger-border); }
+  .finding i { font-size: 16px; margin-top: 1px; flex-shrink: 0; }
+  .finding.ok i { color: var(--success-text); }
+  .finding.warn i { color: var(--warning-text); }
+  .finding.fail i { color: var(--danger-text); }
+  .finding-body { font-size: 12px; line-height: 1.5; }
+  .finding-body strong { font-weight: 500; display: block; color: var(--text-primary); }
+  .finding-body span { color: var(--text-secondary); }
+  .ok-text { color: var(--success-text) !important; }
+  .warn-text { color: var(--warning-text) !important; }
+  .fail-text { color: var(--danger-text) !important; }
+  .hidden { display: none; }
+  .disclaimer {
+    font-size: 11px; color: var(--text-muted);
+    text-align: center; margin-top: 2rem; padding-top: 1rem;
+    border-top: 0.5px solid var(--border);
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <div class="logo"><i class="ti ti-tooth"></i></div>
+  <div>
+    <h1>Implant Planning Validator</h1>
+    <p>Clinical parameter verification tool for implant planning review</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="intro">
+    <i class="ti ti-info-circle"></i>
+    Enter the parameters from your planning software (coDiagnostiX, Simplant, etc.) to verify each value against clinical guidelines. The tool provides structured feedback and educational notes to help refine your plan.
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('geometry',this)">
+      <i class="ti ti-ruler-2"></i>Geometry
+    </button>
+    <button class="tab" onclick="switchTab('distances',this)">
+      <i class="ti ti-arrows-horizontal"></i>Distances
+    </button>
+    <button class="tab" onclick="switchTab('bone',this)">
+      <i class="ti ti-layers"></i>Bone &amp; tissue
+    </button>
+    <button class="tab" onclick="switchTab('esthetics',this)">
+      <i class="ti ti-eye"></i>Esthetics
+    </button>
+  </div>
+
+  <div id="tab-geometry" class="tab-content active">
+    <div class="section">
+      <div class="section-title"><i class="ti ti-adjustments-horizontal"></i>Implant position and angulation</div>
+      <div class="field-grid">
+        <div class="field">
+          <label>Mesiodistal angulation (°)</label>
+          <input type="number" id="ang-md" placeholder="0–5 ideal" step="0.5">
+          <span class="hint">Ideal: 0–5°. Acceptable up to 15°.</span>
+        </div>
+        <div class="field">
+          <label>Buccolingual angulation (°)</label>
+          <input type="number" id="ang-bl" placeholder="0–15 ideal" step="0.5">
+          <span class="hint">Ideal: 0–15°. Avoid palatal/lingual over 30°.</span>
+        </div>
+        <div class="field">
+          <label>Implant depth below crest (mm)</label>
+          <input type="number" id="depth" placeholder="2–3 mm" step="0.5">
+          <span class="hint">Ideal: 2–3 mm subcrestal for esthetic sites.</span>
+        </div>
+        <div class="field">
+          <label>Implant diameter (mm)</label>
+          <input type="number" id="diameter" placeholder="e.g. 4.0" step="0.1">
+          <span class="hint">Standard: 3.5–5 mm. Narrow if bone &lt; 5 mm.</span>
+        </div>
+        <div class="field">
+          <label>Implant length (mm)</label>
+          <input type="number" id="length" placeholder="e.g. 10" step="0.5">
+          <span class="hint">Minimum 8 mm. Ideal ≥ 10 mm.</span>
+        </div>
+        <div class="field">
+          <label>Site location</label>
+          <select id="site">
+            <option value="">Select site</option>
+            <option value="esthetic">Esthetic zone (anterior)</option>
+            <option value="posterior">Posterior</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-distances" class="tab-content">
+    <div class="section">
+      <div class="section-title"><i class="ti ti-arrows-horizontal"></i>Critical distances</div>
+      <div class="field-grid">
+        <div class="field">
+          <label>Implant–implant distance (mm)</label>
+          <input type="number" id="imp-imp" placeholder="≥ 3 mm" step="0.5">
+          <span class="hint">Minimum 3 mm to preserve interimplant bone.</span>
+        </div>
+        <div class="field">
+          <label>Implant–adjacent tooth distance (mm)</label>
+          <input type="number" id="imp-tooth" placeholder="≥ 1.5 mm" step="0.5">
+          <span class="hint">Minimum 1.5 mm. Ideal ≥ 2 mm.</span>
+        </div>
+        <div class="field">
+          <label>Distance to inferior alveolar nerve (mm)</label>
+          <input type="number" id="dist-nerve" placeholder="≥ 2 mm" step="0.5">
+          <span class="hint">Safety margin: ≥ 2 mm. Critical below 1 mm.</span>
+        </div>
+        <div class="field">
+          <label>Distance to sinus floor (mm)</label>
+          <input type="number" id="dist-sinus" placeholder="≥ 1 mm" step="0.5">
+          <span class="hint">Minimum 1 mm. If less, sinus lift required.</span>
+        </div>
+        <div class="field">
+          <label>Buccal bone wall thickness (mm)</label>
+          <input type="number" id="buccal-bone" placeholder="≥ 2 mm" step="0.5">
+          <span class="hint">Ideal ≥ 2 mm. GBR if ≤ 1 mm.</span>
+        </div>
+        <div class="field">
+          <label>Contact point to bone crest (mm)</label>
+          <input type="number" id="esthetic-dist" placeholder="≤ 5 mm" step="0.5">
+          <span class="hint">Papilla predictability: ≤ 5 mm for complete fill.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-bone" class="tab-content">
+    <div class="section">
+      <div class="section-title"><i class="ti ti-layers"></i>Bone density and tissue quality</div>
+      <div class="field-grid">
+        <div class="field">
+          <label>Bone density (Hounsfield units)</label>
+          <input type="number" id="houndsfield" placeholder="e.g. 600" step="10">
+          <span class="hint">D1: &gt;1250 · D2: 850–1250 · D3: 350–850 · D4: &lt;350</span>
+        </div>
+        <div class="field">
+          <label>Bone width at site (mm)</label>
+          <input type="number" id="bone-width" placeholder="≥ 6 mm" step="0.5">
+          <span class="hint">Minimum: implant diameter + 2 mm per side.</span>
+        </div>
+        <div class="field">
+          <label>Bone height available (mm)</label>
+          <input type="number" id="bone-height" placeholder="≥ 10 mm" step="0.5">
+          <span class="hint">Must accommodate implant length + safety margin.</span>
+        </div>
+        <div class="field">
+          <label>Keratinized gingiva width (mm)</label>
+          <input type="number" id="kera-width" placeholder="≥ 2 mm" step="0.5">
+          <span class="hint">Minimum 2 mm. Soft tissue graft if inadequate.</span>
+        </div>
+        <div class="field">
+          <label>Gingival biotype</label>
+          <select id="biotype">
+            <option value="">Select biotype</option>
+            <option value="thick">Thick (≥ 2 mm)</option>
+            <option value="medium">Medium (1–2 mm)</option>
+            <option value="thin">Thin (&lt; 1 mm)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Primary stability (ISQ)</label>
+          <input type="number" id="isq" placeholder="≥ 60 ISQ" step="1">
+          <span class="hint">Immediate loading possible at ISQ ≥ 70.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-esthetics" class="tab-content">
+    <div class="section">
+      <div class="section-title"><i class="ti ti-eye"></i>Esthetic risk and Pink Esthetic Score</div>
+      <div class="field-grid">
+        <div class="field">
+          <label>Smile line</label>
+          <select id="smile-line">
+            <option value="">Select</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Mesial papilla</label>
+          <select id="papilla-m">
+            <option value="">Select</option>
+            <option value="complete">Complete</option>
+            <option value="incomplete">Incomplete</option>
+            <option value="absent">Absent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Distal papilla</label>
+          <select id="papilla-d">
+            <option value="">Select</option>
+            <option value="complete">Complete</option>
+            <option value="incomplete">Incomplete</option>
+            <option value="absent">Absent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Soft tissue level vs. contralateral (mm)</label>
+          <input type="number" id="soft-level" placeholder="0 = symmetric" step="0.5">
+          <span class="hint">0 = ideal. &gt;2 mm difference = esthetic risk.</span>
+        </div>
+        <div class="field">
+          <label>Alveolar process deficiency</label>
+          <select id="alv-defect">
+            <option value="">Select</option>
+            <option value="none">None</option>
+            <option value="horizontal">Horizontal</option>
+            <option value="vertical">Vertical</option>
+            <option value="combined">Combined</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Crown morphology</label>
+          <select id="crown-morph">
+            <option value="">Select</option>
+            <option value="square">Square (favorable)</option>
+            <option value="ovoid">Ovoid</option>
+            <option value="triangular">Triangular (risk)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-evaluate" onclick="evaluate()">
+    <i class="ti ti-stethoscope"></i> Evaluate plan
+  </button>
+  <button class="btn-reset" onclick="resetAll()">
+    <i class="ti ti-refresh"></i> Reset all fields
+  </button>
+
+  <div id="results" class="results hidden">
+    <div class="score-card">
+      <div class="score-header">
+        <div>
+          <div class="score-label">Overall plan score</div>
+          <div class="score-value" id="score-num">—</div>
+          <div class="score-verdict" id="score-desc"></div>
+        </div>
+      </div>
+      <div class="score-track">
+        <div class="score-fill" id="score-fill" style="width:0%"></div>
+      </div>
+      <div class="subscore-grid">
+        <div class="subscore"><div class="subscore-label">Geometry</div><div class="subscore-val" id="ss-geo">—</div></div>
+        <div class="subscore"><div class="subscore-label">Distances</div><div class="subscore-val" id="ss-dist">—</div></div>
+        <div class="subscore"><div class="subscore-label">Bone &amp; tissue</div><div class="subscore-val" id="ss-bone">—</div></div>
+        <div class="subscore"><div class="subscore-label">Esthetics</div><div class="subscore-val" id="ss-est">—</div></div>
+      </div>
+    </div>
+    <div class="findings-container" id="findings-list"></div>
+  </div>
+
+  <div class="disclaimer">
+    This tool is intended as an educational aid for clinical planning review.<br>
+    It does not replace professional judgment, radiographic evaluation, or clinical assessment.<br>
+    Always apply your clinical expertise before making treatment decisions.
+  </div>
+
+</div>
+
+<script>
+function switchTab(name, el) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  el.classList.add('active');
+}
+
+function v(id) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  if (el.tagName === 'SELECT') return el.value || null;
+  const n = parseFloat(el.value);
+  return isNaN(n) ? null : n;
+}
+
+function finding(status, title, detail) {
+  const icons = { ok: 'ti-circle-check', warn: 'ti-alert-triangle', fail: 'ti-circle-x' };
+  return `<div class="finding ${status}">
+    <i class="ti ${icons[status]}"></i>
+    <div class="finding-body"><strong>${title}</strong><span>${detail}</span></div>
+  </div>`;
+}
+
+function scoreTag(s) { return s >= 80 ? 'ok' : s >= 60 ? 'warn' : 'fail'; }
+function scoreColor(s) { return s >= 80 ? '#27500A' : s >= 60 ? '#633806' : '#791F1F'; }
+function scoreBg(s) { return s >= 80 ? '#3B6D11' : s >= 60 ? '#854F0B' : '#A32D2D'; }
+
+function evaluate() {
+  const angMD = v('ang-md'), angBL = v('ang-bl'), depth = v('depth');
+  const diam = v('diameter'), len = v('length');
+  const impImp = v('imp-imp'), impTooth = v('imp-tooth');
+  const nerve = v('dist-nerve'), sinus = v('dist-sinus');
+  const buccal = v('buccal-bone'), estDist = v('esthetic-dist');
+  const hu = v('houndsfield'), boneW = v('bone-width'), boneH = v('bone-height');
+  const kera = v('kera-width'), bio = v('biotype'), isq = v('isq');
+  const smile = v('smile-line'), papM = v('papilla-m'), papD = v('papilla-d');
+  const softLvl = v('soft-level'), alvDef = v('alv-defect'), crown = v('crown-morph');
+
+  let geoP = 0, geoPoss = 0, distP = 0, distPoss = 0;
+  let boneP = 0, bonePoss = 0, estP = 0, estPoss = 0;
+
+  const gf = [], df = [], bf = [], ef = [];
+
+  function check(arr, pRef, possRef, cond, warn, ok, wa, f, wt) {
+    possRef.v += wt;
+    if (cond === null || cond === undefined) return;
+    if (cond === true) { pRef.v += wt; arr.push(finding('ok', ok[0], ok[1])); }
+    else if (warn === true) { pRef.v += wt * 0.5; arr.push(finding('warn', wa[0], wa[1])); }
+    else arr.push(finding('fail', f[0], f[1]));
+  }
+
+  const gP = {v:0}, gPoss = {v:0}, dP = {v:0}, dPoss = {v:0};
+  const bP = {v:0}, bPoss = {v:0}, eP = {v:0}, ePoss = {v:0};
+
+  check(gf, gP, gPoss,
+    angMD !== null && angMD <= 5, angMD !== null && angMD <= 15,
+    ['Mesiodistal angulation — ' + (angMD ?? '?') + '°', 'Within ideal range (≤ 5°). Prosthetic emergence will be favorable.'],
+    ['Mesiodistal angulation — ' + (angMD ?? '?') + '°', 'Acceptable but not ideal (target ≤ 5°). Consider adjustment to reduce screw access deviation.'],
+    ['Mesiodistal angulation — ' + (angMD ?? '?') + '°', 'Exceeds safe limit (max 15°). High risk of prosthetic complications and undesired loading vectors.'], 15);
+
+  check(gf, gP, gPoss,
+    angBL !== null && angBL <= 15, angBL !== null && angBL <= 25,
+    ['Buccolingual angulation — ' + (angBL ?? '?') + '°', 'Within guideline (≤ 15°). Buccal emergence should be achievable.'],
+    ['Buccolingual angulation — ' + (angBL ?? '?') + '°', 'Marginal (ideal ≤ 15°). Palatal emergence may require angled abutment.'],
+    ['Buccolingual angulation — ' + (angBL ?? '?') + '°', 'Critical deviation (max 30°). Likely to compromise emergence profile and crown fabrication.'], 12);
+
+  check(gf, gP, gPoss,
+    depth !== null && depth >= 2 && depth <= 3,
+    depth !== null && ((depth >= 1 && depth < 2) || (depth > 3 && depth <= 4)),
+    ['Implant depth — ' + (depth ?? '?') + ' mm', 'Ideal subcrestal position (2–3 mm). Supports biologic width and esthetic emergence.'],
+    ['Implant depth — ' + (depth ?? '?') + ' mm', 'Slightly outside ideal (target 2–3 mm subcrestal). Monitor crestal bone remodeling.'],
+    ['Implant depth — ' + (depth ?? '?') + ' mm', 'Outside clinical range. Supracrestal risks biologic width violation; excessive depth limits access.'], 10);
+
+  check(gf, gP, gPoss,
+    len !== null && len >= 10, len !== null && len >= 8 && len < 10,
+    ['Implant length — ' + (len ?? '?') + ' mm', 'Ideal (≥ 10 mm). Good primary stability and osseointegration surface area.'],
+    ['Implant length — ' + (len ?? '?') + ' mm', 'Short implant (8–9 mm). Acceptable in reduced ridges; consider splinting or adjusted occlusal scheme.'],
+    ['Implant length — ' + (len ?? '?') + ' mm', 'Too short (minimum 8 mm required). Insufficient anchorage for predictable osseointegration.'], 10);
+
+  check(gf, gP, gPoss,
+    diam !== null && diam >= 3.5 && diam <= 5,
+    diam !== null && ((diam >= 3 && diam < 3.5) || (diam > 5 && diam <= 6)),
+    ['Implant diameter — ' + (diam ?? '?') + ' mm', 'Standard range (3.5–5 mm). Optimal for most sites.'],
+    ['Implant diameter — ' + (diam ?? '?') + ' mm', 'Non-standard diameter. Verify bone volume supports this choice and crown emergence is achievable.'],
+    ['Implant diameter — ' + (diam ?? '?') + ' mm', 'Outside typical range. Review indication and bone volume carefully.'], 8);
+
+  check(df, dP, dPoss,
+    impImp !== null && impImp >= 3, impImp !== null && impImp >= 2 && impImp < 3,
+    ['Implant–implant distance — ' + (impImp ?? '?') + ' mm', 'Safe (≥ 3 mm). Interimplant bone and papilla will be preserved.'],
+    ['Implant–implant distance — ' + (impImp ?? '?') + ' mm', 'Borderline (2–3 mm). Risk of interimplant bone loss over time. Monitor radiographically.'],
+    ['Implant–implant distance — ' + (impImp ?? '?') + ' mm', 'Critical (< 2 mm). High probability of interimplant bone resorption and papilla loss.'], 15);
+
+  check(df, dP, dPoss,
+    impTooth !== null && impTooth >= 2, impTooth !== null && impTooth >= 1.5 && impTooth < 2,
+    ['Implant–tooth distance — ' + (impTooth ?? '?') + ' mm', 'Ideal (≥ 2 mm). Maintains adjacent alveolar bone crest.'],
+    ['Implant–tooth distance — ' + (impTooth ?? '?') + ' mm', 'Minimum margin (1.5–2 mm). Acceptable but monitor for bone loss on adjacent root.'],
+    ['Implant–tooth distance — ' + (impTooth ?? '?') + ' mm', 'Too close (< 1.5 mm). Risk of damaging adjacent periodontal ligament and alveolar bone.'], 14);
+
+  check(df, dP, dPoss,
+    nerve === null || nerve >= 2, nerve !== null && nerve >= 1 && nerve < 2,
+    ['Nerve safety margin — ' + (nerve !== null ? nerve + ' mm' : 'not applicable'), 'Adequate clearance from inferior alveolar nerve (≥ 2 mm).'],
+    ['Nerve proximity — ' + (nerve ?? '?') + ' mm', 'Caution (1–2 mm). Reduce implant length to increase safety margin and avoid paresthesia.'],
+    ['Nerve proximity — ' + (nerve ?? '?') + ' mm — CRITICAL', '< 1 mm from inferior alveolar nerve. Immediate risk of nerve injury. Shorten implant or reconsider site.'], 18);
+
+  check(df, dP, dPoss,
+    sinus === null || sinus >= 1, sinus !== null && sinus >= 0 && sinus < 1,
+    ['Sinus floor clearance — ' + (sinus !== null ? sinus + ' mm' : 'not applicable'), 'Adequate clearance (≥ 1 mm). No sinus intervention required.'],
+    ['Sinus floor — ' + (sinus ?? '?') + ' mm', 'Sinus membrane elevation required. Plan sinus lift (lateral window or crestal approach) before or simultaneously.'],
+    ['Sinus penetration detected', 'Implant enters sinus space. Sinus lift is mandatory before placement.'], 14);
+
+  check(df, dP, dPoss,
+    buccal !== null && buccal >= 2, buccal !== null && buccal >= 1 && buccal < 2,
+    ['Buccal bone wall — ' + (buccal ?? '?') + ' mm', 'Sufficient (≥ 2 mm). Long-term buccal plate stability is expected.'],
+    ['Buccal bone wall — ' + (buccal ?? '?') + ' mm', 'Thin (1–2 mm). GBR with bone graft recommended to prevent late buccal recession.'],
+    ['Buccal bone wall — ' + (buccal ?? '?') + ' mm', 'Critically thin (< 1 mm). Grafting required. Risk of buccal plate fenestration and recession.'], 12);
+
+  check(df, dP, dPoss,
+    estDist !== null && estDist <= 5, estDist !== null && estDist > 5 && estDist <= 7,
+    ['Contact point to bone crest — ' + (estDist ?? '?') + ' mm', '≤ 5 mm: papilla predictably fills the interproximal space (Tarnow criterion).'],
+    ['Contact point to bone crest — ' + (estDist ?? '?') + ' mm', '5–7 mm: incomplete papilla fill likely. Adjust crown contact point or bone level.'],
+    ['Contact point to bone crest — ' + (estDist ?? '?') + ' mm', '> 7 mm: black triangle almost certain. Bone grafting or contact point repositioning required.'], 10);
+
+  const boneQuality = hu === null ? null : hu > 1250 ? 'D1' : hu >= 850 ? 'D2' : hu >= 350 ? 'D3' : 'D4';
+  check(bf, bP, bPoss,
+    hu !== null && hu >= 350, hu !== null && hu >= 200 && hu < 350,
+    ['Bone density — ' + (boneQuality ?? '?') + ' (' + (hu ?? '?') + ' HU)', 'Good osseointegration expected with standard protocol.'],
+    ['Bone density — D4 (' + (hu ?? '?') + ' HU)', 'Poor quality. Use surface-enhanced implant, extend healing time (4–6 months), avoid immediate loading.'],
+    ['Bone density — very low (' + (hu ?? '?') + ' HU)', 'Extremely poor prognosis. Bone grafting prior to implant placement is required.'], 12);
+
+  check(bf, bP, bPoss,
+    boneW !== null && diam !== null && boneW >= (diam + 4),
+    boneW !== null && diam !== null && boneW >= (diam + 2) && boneW < (diam + 4),
+    ['Bone width — ' + (boneW ?? '?') + ' mm', 'Adequate. Sufficient buccal and lingual bone around the implant.'],
+    ['Bone width — ' + (boneW ?? '?') + ' mm', 'Minimal. GBR may be needed to achieve ≥ 2 mm of bone per side of the implant.'],
+    ['Bone width — ' + (boneW ?? '?') + ' mm', 'Insufficient for planned diameter. Horizontal bone augmentation required before placement.'], 12);
+
+  check(bf, bP, bPoss,
+    boneH !== null && len !== null && boneH >= len + 2,
+    boneH !== null && len !== null && boneH >= len,
+    ['Bone height — ' + (boneH ?? '?') + ' mm', 'Adequate. Sufficient height for chosen implant length with safety margin.'],
+    ['Bone height — ' + (boneH ?? '?') + ' mm', 'Tight fit. Implant reaches close to anatomical limit. Verify safety margin to nerve or sinus.'],
+    ['Bone height — ' + (boneH ?? '?') + ' mm', 'Insufficient for planned implant length. Shorten implant or augment bone vertically.'], 10);
+
+  check(bf, bP, bPoss,
+    kera !== null && kera >= 2, kera !== null && kera >= 1 && kera < 2,
+    ['Keratinized gingiva — ' + (kera ?? '?') + ' mm', 'Adequate (≥ 2 mm). Reduces peri-implant mucositis risk and supports long-term stability.'],
+    ['Keratinized gingiva — ' + (kera ?? '?') + ' mm', 'Insufficient (1–2 mm). Free gingival graft recommended before or after implant placement.'],
+    ['Keratinized gingiva — ' + (kera ?? '?') + ' mm', 'Absent (< 1 mm). Soft tissue grafting mandatory for long-term peri-implant health.'], 10);
+
+  check(bf, bP, bPoss,
+    bio === 'thick', bio === 'medium',
+    ['Gingival biotype — thick', 'Favorable for stable soft tissue margins and papilla preservation over time.'],
+    ['Gingival biotype — medium', 'Monitor carefully. Consider connective tissue graft in esthetic zone to increase tissue volume.'],
+    ['Gingival biotype — thin', 'High risk of recession and potential metallic show-through. Connective tissue graft strongly recommended.'], 10);
+
+  check(bf, bP, bPoss,
+    isq !== null && isq >= 60, isq !== null && isq >= 50 && isq < 60,
+    ['Primary stability — ISQ ' + (isq ?? '?'), 'Good (≥ 60 ISQ). Standard loading protocol applicable. Immediate loading possible if ISQ ≥ 70.'],
+    ['Primary stability — ISQ ' + (isq ?? '?'), 'Borderline (50–60 ISQ). Extended healing of 3–4 months recommended. No immediate loading.'],
+    ['Primary stability — ISQ ' + (isq ?? '?'), 'Poor (< 50 ISQ). Immediate loading contraindicated. Consider site preparation revision or implant repositioning.'], 10);
+
+  check(ef, eP, ePoss,
+    smile !== 'high', smile === 'medium',
+    ['Smile line — low', 'Minimal esthetic risk. Position and soft tissue have more tolerance for minor deviations.'],
+    ['Smile line — medium', 'Moderate esthetic risk. Standard esthetic parameters apply with careful monitoring.'],
+    ['Smile line — high', 'Maximum esthetic risk. Every parameter must be optimal. PES score is critical for outcome prediction.'], 8);
+
+  check(ef, eP, ePoss,
+    papM === 'complete', papM === 'incomplete',
+    ['Mesial papilla — complete', 'Positive PES contribution. Interdental contact point and bone crest are well-positioned.'],
+    ['Mesial papilla — incomplete', 'Partial black triangle expected. Evaluate contact point-to-bone distance (target ≤ 5 mm).'],
+    ['Mesial papilla — absent', 'Black triangle likely. Bone graft or prosthetic contact point repositioning may be needed.'], 8);
+
+  check(ef, eP, ePoss,
+    papD === 'complete', papD === 'incomplete',
+    ['Distal papilla — complete', 'Positive PES contribution.'],
+    ['Distal papilla — incomplete', 'Partial fill. Review interproximal bone height on distal side and contact point position.'],
+    ['Distal papilla — absent', 'Esthetic deficit expected. Soft tissue augmentation may be indicated.'], 8);
+
+  check(ef, eP, ePoss,
+    softLvl !== null && Math.abs(softLvl) <= 1,
+    softLvl !== null && Math.abs(softLvl) > 1 && Math.abs(softLvl) <= 2,
+    ['Soft tissue level — Δ' + (softLvl !== null ? Math.abs(softLvl).toFixed(1) : '?') + ' mm', 'Symmetric vs. contralateral. Excellent esthetic outlook.'],
+    ['Soft tissue level — Δ' + (softLvl !== null ? Math.abs(softLvl).toFixed(1) : '?') + ' mm', 'Mild discrepancy (1–2 mm). Manage with provisional restoration and soft tissue conditioning.'],
+    ['Soft tissue level — Δ' + (softLvl !== null ? Math.abs(softLvl).toFixed(1) : '?') + ' mm', 'Notable asymmetry (> 2 mm vs. contralateral). Surgical soft tissue correction likely required.'], 8);
+
+  check(ef, eP, ePoss,
+    alvDef === 'none', alvDef === 'horizontal',
+    ['Alveolar deficiency — none', 'Ideal ridge morphology. No augmentation needed.'],
+    ['Alveolar deficiency — horizontal', 'GBR for buccal augmentation needed. Contour can typically be restored with particulate graft + membrane.'],
+    ['Alveolar deficiency — ' + (alvDef ?? '?'), 'Vertical or combined defect: most challenging scenario. Vertical augmentation required; prognosis guarded for full contour restoration.'], 8);
+
+  check(ef, eP, ePoss,
+    crown === 'square', crown === 'ovoid',
+    ['Crown morphology — square', 'Favorable. Papillae fill naturally with reduced interproximal triangular space.'],
+    ['Crown morphology — ovoid', 'Moderate risk. Interproximal space management and careful contact point design needed.'],
+    ['Crown morphology — triangular', 'Highest papilla risk. Long contact points required to minimize black triangle. Consider crown reshaping.'], 6);
+
+  const totalPoss = gPoss.v + dPoss.v + bPoss.v + ePoss.v;
+  const totalP = gP.v + dP.v + bP.v + eP.v;
+  const overall = totalPoss > 0 ? Math.round(totalP / totalPoss * 100) : 0;
+
+  const geoScore = gPoss.v > 0 ? Math.round(gP.v / gPoss.v * 100) : null;
+  const distScore = dPoss.v > 0 ? Math.round(dP.v / dPoss.v * 100) : null;
+  const boneScore = bPoss.v > 0 ? Math.round(bP.v / bPoss.v * 100) : null;
+  const estScore = ePoss.v > 0 ? Math.round(eP.v / ePoss.v * 100) : null;
+
+  document.getElementById('score-num').textContent = overall + '%';
+  document.getElementById('score-num').style.color = scoreColor(overall);
+  const fill = document.getElementById('score-fill');
+  fill.style.width = overall + '%';
+  fill.style.background = scoreBg(overall);
+  document.getElementById('score-desc').textContent =
+    overall >= 80 ? 'Plan meets clinical guidelines. Review individual warnings before proceeding.' :
+    overall >= 60 ? 'Plan has areas needing revision. Address all warnings and failures before finalizing.' :
+    'Significant clinical issues detected. This plan requires major revision.';
+
+  function setSub(id, s) {
+    const el = document.getElementById(id);
+    el.textContent = s === null ? '—' : s + '%';
+    el.style.color = s === null ? 'var(--text-muted)' : scoreColor(s);
+  }
+  setSub('ss-geo', geoScore); setSub('ss-dist', distScore);
+  setSub('ss-bone', boneScore); setSub('ss-est', estScore);
+
+  const container = document.getElementById('findings-list');
+  container.innerHTML = '';
+
+  function appendSection(label, items) {
+    if (!items.length) return;
+    const lbl = document.createElement('div');
+    lbl.className = 'findings-section-label';
+    lbl.textContent = label;
+    container.appendChild(lbl);
+    items.forEach(html => {
+      const d = document.createElement('div');
+      d.innerHTML = html;
+      container.appendChild(d.firstChild);
+    });
+  }
+
+  appendSection('Geometry', gf);
+  appendSection('Distances', df);
+  appendSection('Bone and tissue', bf);
+  appendSection('Esthetic risk', ef);
+
+  if (!container.children.length) {
+    container.innerHTML = finding('warn', 'No data entered', 'Fill in at least some fields across all tabs to receive a meaningful evaluation.');
+  }
+
+  document.getElementById('results').classList.remove('hidden');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function resetAll() {
+  document.querySelectorAll('input, select').forEach(el => { el.value = ''; });
+  document.getElementById('results').classList.add('hidden');
+}
+</script>
+</body>
+</html>
